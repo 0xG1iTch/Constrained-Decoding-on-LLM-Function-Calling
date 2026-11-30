@@ -1,48 +1,50 @@
+"""Load and validate project input files."""
+
 import json
 from pathlib import Path
-from typing import Union
-from pydantic import ValidationError
+from typing import TypeVar
+
+from pydantic import BaseModel, ValidationError
+
 from .models import FunctionDefinition, Prompt
 
 
-def load_prompts(path: Union[str, Path]) -> list[Prompt]:
+ModelT = TypeVar("ModelT", bound=BaseModel)
+
+
+def _load_entries(path: str | Path, model: type[ModelT]) -> list[ModelT]:
+    """Read a JSON array and validate every entry with the supplied model."""
+    try:
+        with Path(path).open(encoding="utf-8") as file:
+            data = json.load(file)
+    except (json.JSONDecodeError, UnicodeError) as exc:
+        raise ValueError(f"{path}: invalid JSON: {exc}") from exc
+
+    if not isinstance(data, list):
+        raise ValueError(f"{path}: expected a JSON array")
+
+    entries: list[ModelT] = []
+    for index, item in enumerate(data, start=1):
+        try:
+            entries.append(model.model_validate(item))
+        except ValidationError as exc:
+            raise ValueError(f"{path}: invalid entry {index}: {exc}") from exc
+    return entries
+
+
+def load_prompts(path: str | Path) -> list[Prompt]:
     """Load and validate test prompts from a JSON file."""
-    prompts: list[Prompt] = []
-    path = Path(path)
-    try:
-        with path.open("r", encoding="utf-8") as file:
-            data = json.load(file)
-    except FileNotFoundError:
-        print(f"Error: input file not found at {path}")
-        return prompts
-    except json.JSONDecodeError as e:
-        print(f"Error: invalid JSON in {path}: {e}")
-        return prompts
+    return _load_entries(path, Prompt)
 
-    for item in data:
-        try:
-            prompts.append(Prompt(**item))
-        except ValidationError as e:
-            print(f"Warning: skipping invalid prompt entry: {e}")
-    return prompts
 
-def load_function_definitions(path: Union[str, Path]) -> list[FunctionDefinition]:
-    """Load and validate function definitions from a JSON file."""
-    definitions: list[FunctionDefinition] = []
-    path = Path(path)
-    try:
-        with path.open("r", encoding="utf-8") as file:
-            data = json.load(file)
-    except FileNotFoundError:
-        print(f"Error: {path} not found.")
-        return definitions
-    except json.JSONDecodeError as e:
-        print(f"Error: {path} is not valid JSON: {e}")
-        return definitions
-
-    for item in data:
-        try:
-            definitions.append(FunctionDefinition(**item))
-        except ValidationError as e:
-            print(f"Skipping invalid function definition: {e}")
+def load_function_definitions(path: str | Path) -> list[FunctionDefinition]:
+    """Load functions and ensure that each function name is unique."""
+    definitions = _load_entries(path, FunctionDefinition)
+    seen: set[str] = set()
+    for definition in definitions:
+        if definition.name in seen:
+            raise ValueError(
+                f"{path}: duplicate function name {definition.name!r}"
+            )
+        seen.add(definition.name)
     return definitions

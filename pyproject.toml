@@ -8,6 +8,12 @@ dependencies = [
     "pydantic>=2.13.5",
 ]
 
+[dependency-groups]
+dev = [
+    "flake8>=7.4.1",
+    "mypy>=1.20.2",
+]
+
 [tool.uv.workspace]
 members = [
     "llm_sdk",
@@ -15,3 +21,11 @@ members = [
 
 [tool.uv.sources]
 llm-sdk = { workspace = true }
+
+[tool.mypy]
+python_version = "3.10"
+exclude = ["^llm_sdk/"]
+
+[[tool.mypy.overrides]]
+module = ["llm_sdk", "llm_sdk.*"]
+follow_imports = "skip"

@@ -1,0 +1,6 @@
+en.subject.pdf
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+/data/output/
