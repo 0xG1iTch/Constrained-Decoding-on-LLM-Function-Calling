@@ -40,8 +40,8 @@ class VocabParser:
 
     @staticmethod
     def _clean_token(token: str) -> str:
-        """Clean specific subword whitespace symbol 'Ġ' or '▁'."""
-        return token.replace("Ġ", " ").replace("▁")
+        """Clean specific subword whitespace symbol 'Ġ'"""
+        return token.replace("Ġ", " ")
 
     def get_token_str(self, token_id: int) -> str:
         """Get the string representation for a given token ID."""
