@@ -111,7 +111,7 @@ class ConstrainedDecoder:
             #gredy selection
             next_token_id = max(range(len(masked_logits)), key=lambda i: masked_logits[i])
             # 6. Decode token and append to text
-            next_token_str = sel`f.vocab_parser.get_token_str(next_token_id)
+            next_token_str = self.vocab_parser.get_token_str(next_token_id)
             current_text += next_token_str
             if current_text.endswith("}}"):
                 break
